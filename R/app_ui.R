@@ -52,8 +52,18 @@ app_ui <- function(request) {
           status = "info",
           align = "center", # collapsible = TRUE,
           # uiOutput("toVA"),
-          uiOutput("ui_legend")#,
-          # uiOutput("legend_btn")
+          uiOutput("ui_legend"),
+          shinyWidgets::prettyCheckboxGroup(
+            inputId = "icd",
+            label = "ICD version to show:", 
+            choices = c("ICD-9", "ICD-10-cm"),
+            selected = "ICD-9",
+            icon = icon("check-square-o"), 
+            status = "primary",
+            # outline = TRUE,
+            inline = TRUE
+            # animation = "jelly"
+          )
         ),
         
         #  sunburst   --------------------

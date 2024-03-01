@@ -26,28 +26,41 @@ colorlist <- c("lightblue", "palegreen", "red", "orange", col_vector)
 buildPath <- function(rootid, icdmap, dict_icd) {
 
   rootid <- paste0("Phe:", rootid)
-  s_map <- icdmap
-  s_map$Phecode <- paste0("Phe:", s_map$Phecode)
-  s_map <- s_map[grepl(paste0(rootid, "\\..+"), s_map$Phecode, perl = TRUE) | (s_map$Phecode == rootid), ]
+  icdmap$Phecode <- paste0("Phe:", icdmap$Phecode)
+  s_map <- icdmap[grepl(paste0(rootid, "\\..+"), icdmap$Phecode, perl = TRUE) | (icdmap$Phecode == rootid), ]
 
   print(paste("s_map:", nrow(s_map)))
   
-  getPath3 <- function(node, all_ids, depth = NULL){
-    parents <- sapply(1:nchar(node), function(x){
-      substring(node, 1, x)
-    })
-    parents <- parents[parents %in% all_ids]
-    if (!is.null(depth)){
-      n <- length(parents)
-      parents <- c(parents, rep(parents[n], depth - n))
-    }
-    paste(parents, collapse = "/")
-  }
+  # getPath3 <- function(node, all_ids, depth = NULL){
+  #   parents <- sapply(1:nchar(node), function(x){
+  #     substring(node, 1, x)
+  #   })
+  #   parents <- parents[parents %in% all_ids]
+  #   if (!is.null(depth)){
+  #     n <- length(parents)
+  #     parents <- c(parents, rep(parents[n], depth - n))
+  #   }
+  #   paste(parents, collapse = "/")
+  # }
 
   node_phe <- s_map[, c("Phecode", "Phenotype")]
   node_phe <- node_phe[!duplicated(node_phe), ]
   
-  node_phe$pathString <- sapply(node_phe$Phecode, getPath3, paste0("Phe:", unique(icdmap$Phecode)), 3)
+  node_phe$p0 <- gsub("\\..+", "", node_phe$Phecode, perl = TRUE)
+  node_phe$p1 <- gsub("^(.+\\..{1}).*$", "\\1", node_phe$Phecode, perl = TRUE)
+  node_phe$p2 <- gsub("^(.+\\..{2}).*$", "\\1", node_phe$Phecode, perl = TRUE)
+  
+  if(sum(node_phe$p1 != node_phe$p2) == 0){
+    node_phe$p2 <- NULL
+    node_phe$pathString <- paste(node_phe$p0, node_phe$p1, sep = "/")
+  } else if(sum(node_phe$p0 != node_phe$p1) == 0){
+    node_phe$p1 <- NULL
+    node_phe$pathString <- node_phe$p0
+  } else {
+    node_phe$pathString <- paste(node_phe$p0, node_phe$p1, node_phe$p2, sep = "/")
+  }
+  
+  # node_phe$pathString <- sapply(node_phe$Phecode, getPath3, unique(icdmap$Phecode), 3)
   # 
   # node_icd <- s_map[, c("ICD_version", "ICD_id", "ICD_str")]
   # node_icd <- node_icd[!duplicated(node_icd), ]
@@ -55,41 +68,115 @@ buildPath <- function(rootid, icdmap, dict_icd) {
   
   
   
-  removeP <- function(x, p, all_ids){
-    x[x == p | p == "" | (!x %in% all_ids)] <- ""
+  removeP <- function(x, p, phe1 = node_icd$Phecode, all_ids = dict_icd$id){
+    x[x == p | (!x %in% all_ids) ] <- ""
+    phe2 <- s_map$Phecode[match(x, s_map$ICD_id)]
+    x[is.na(phe2) | phe1 != phe2] <- ""
     x
   }
   
-  getPath4 <- function(node, all_ids, depth = NULL){
-    p0 = gsub("\\..+", "", node)
-    p1 <- removeP(gsub("^(.+\\..).*$", "\\1", node, perl = TRUE), p0, all_ids)
-    p2 <- removeP(gsub("^(.+\\...).*$", "\\1", node, perl = TRUE), p1, all_ids)
-    p3 <- removeP(gsub("^(.+\\....).*$", "\\1", node, perl = TRUE), p2, all_ids)
-    p4 <- removeP(node, p3, all_ids)
-    parents <- paste(p0, p1, p2, p3, p4, sep = "/")
-    parents <- gsub("/+$", "", parents, perl = TRUE)
-    parents <- gsub("//+", "/", parents, perl = TRUE)
-    parents
-  }
+  # getPath4 <- function(node, all_ids, depth = NULL){
+  #   p0 = gsub("\\..+", "", node)
+  #   phe1 <- icdmap$Phecode[match(node, icdmap$ICD_id)]
+  #   phe2 <- icdmap$Phecode[match(p0, icdmap$ICD_id)]
+  #   p0[is.na(phe2) ||phe1 != phe2] <- "+"
+  #   p1 <- removeP(gsub("^(.+\\..).*$", "\\1", node, perl = TRUE), p0, all_ids, phe1)
+  #   p2 <- removeP(gsub("^(.+\\...).*$", "\\1", node, perl = TRUE), p1, all_ids, phe1)
+  #   p3 <- removeP(gsub("^(.+\\....).*$", "\\1", node, perl = TRUE), p2, all_ids, phe1)
+  #   p4 <- removeP(node, p3, all_ids, phe1)
+  #   parents <- paste(p0, p1, p2, p3, p4, sep = "/")
+  #   parents <- gsub("+/", "", parents, fixed = TRUE)
+  #   parents <- gsub("/+$", "", parents, perl = TRUE)
+  #   parents <- gsub("//+", "/", parents, perl = TRUE)
+  #   parents[parents == ""] <- node[parents == ""]
+  #   parents
+  # }
   
-  node_icd <- s_map[, c("ICD_version", "ICD_id", "ICD_str")]
+  
+  
+  
+  node_icd <- s_map[, c("ICD_version", "ICD_id", "ICD_str", "Phecode")]
+  
+  
+  # node_icd <- s_map[, c("ICD_version", "ICD_id", "ICD_str")]
   node_icd <- node_icd[!duplicated(node_icd), ]
-  node_icd$pathString <- getPath4(node_icd$ICD_id, dict_icd$id)
+  
+  
+  node_icd$p0 <- removeP(gsub("\\..+", "", node_icd$ICD_id, perl = TRUE), "")
+  node_icd$p1 <- removeP(gsub("^(.+\\..{1}).*$", "\\1", node_icd$ICD_id, perl = TRUE), node_icd$p0)
+  node_icd$p2 <- removeP(gsub("^(.+\\..{2}).*$", "\\1", node_icd$ICD_id, perl = TRUE), node_icd$p1)
+  node_icd$p3 <- removeP(gsub("^(.+\\..{3}).*$", "\\1", node_icd$ICD_id, perl = TRUE), node_icd$p2)
+  node_icd$p4 <- removeP(gsub("^(.+\\..{4}).*$", "\\1", node_icd$ICD_id, perl = TRUE), node_icd$p3)
+  node_icd$p1[!grepl("^.+\\..{1}$", node_icd$p1, perl = TRUE)] <- ""
+  node_icd$p2[!grepl("^.+\\..{2}$", node_icd$p2, perl = TRUE)] <- ""
+  node_icd$p3[!grepl("^.+\\..{3}$", node_icd$p3, perl = TRUE)] <- ""
+  node_icd$p4[!grepl("^.+\\..{4}$", node_icd$p4, perl = TRUE)] <- ""
+  node_icd$pathString <- paste(node_icd$p0, node_icd$p1, node_icd$p2, node_icd$p3, node_icd$p4, sep = "/")
+  node_icd$pathString <- gsub("+/", "", node_icd$pathString, fixed = TRUE)
+  node_icd$pathString <- gsub("/+$", "", node_icd$pathString, perl = TRUE)
+  node_icd$pathString <- gsub("//+", "/", node_icd$pathString, perl = TRUE)
+  node_icd$pathString <- gsub("^/", "", node_icd$pathString, perl = TRUE)
+  
+  
+  
+  
+  # node_icd$pathString <- getPath4(node_icd$ICD_id, dict_icd$id)
 
-  s_map <- dplyr::left_join(s_map, node_phe[, c(1, 3)], by = "Phecode")
-  s_map <- dplyr::left_join(s_map, node_icd[, c(2, 4)], by = "ICD_id")
+  
+  # node_icd <- dplyr::left_join(node_icd, icdmap[, c(1,2,4)], by = c("ICD_version", "ICD_id"))
+  # node_icd$p1 <- gsub("(.+).$", "\\1", node_icd$ICD_id, perl = TRUE)
+  # node_icd$p1[grepl("\\..$", node_icd$ICD_id)] <- gsub("\\..", "", node_icd$ICD_id[grepl("\\..$", node_icd$ICD_id)], perl = TRUE)
+  # node_icd$p1[!grepl("\\.", node_icd$ICD_id)] <- ""
+  # 
+  # node_icd$p2 <- gsub("(.+).$", "\\1", node_icd$p1, perl = TRUE)
+  # node_icd$p2[grepl("\\..$", node_icd$p1)] <- gsub("\\..", "", node_icd$p1[grepl("\\..$", node_icd$p1)], perl = TRUE)
+  # node_icd$p2[!grepl("\\.", node_icd$p1)] <- ""
+  
+  
+  # node_icd$pathString <- sapply(node_icd$ICD_id, function(x){
+  #   phe <- icdmap$Phecode[icdmap$ICD_id %in% x]
+  #   print("**************")
+  #   print(x)
+  #   phe <- phe[phe %in% node_phe$Phecode]
+  #   p0 <- getParents(x, dict_icd)
+  #   p1 <- NULL
+  #   sapply(p0, function(y){
+  #     phe1 <- icdmap$Phecode[icdmap$ICD_id %in% y]
+  #     print(phe1)
+  #     if(isTruthy(phe1) && phe1 %in% phe){
+  #       p1 <<- c(p1, y)
+  #     }
+  #   })
+  #   paste0(p1, collapse = "/")
+  # })
+  
+  
+  s_map <- dplyr::left_join(s_map, node_phe[, c("Phecode", "pathString")], by = "Phecode")
+  s_map <- dplyr::left_join(s_map, node_icd[, c("ICD_id", "pathString")], by = "ICD_id")
   s_map$pathString <- paste(s_map$pathString.x, s_map$ICD_version,s_map$pathString.y, sep = "/")
   
-  getP <- function(x){
-    ids <- x
-    while(grepl("/", x, fixed = TRUE)){
-      x <- gsub("^(.+)/.+$", "\\1", x)
-      ids <- c(x, ids)
-    }
-    ids
-  }
+  # getP <- function(x){
+  #   ids <- x
+  #   while(grepl("/", x, fixed = TRUE)){
+  #     x <- gsub("^(.+)/.+$", "\\1", x)
+  #     ids <- c(x, ids)
+  #   }
+  #   ids
+  # }
   
-  ids <- unique(unlist(lapply(s_map$pathString, getP)))
+  
+  ids <- unique(c(s_map$pathString,
+                gsub("^(.+)/.+$", "\\1", s_map$pathString, perl = TRUE),
+                gsub("^(.+)/.+/.+$", "\\1", s_map$pathString, perl = TRUE),
+                gsub("^(.+)/.+/.+/.+$", "\\1", s_map$pathString, perl = TRUE),
+                gsub("^(.+)/.+/.+/.+/.+$", "\\1", s_map$pathString, perl = TRUE),
+                gsub("^(.+)/.+/.+/.+/.+/.+$", "\\1", s_map$pathString, perl = TRUE),
+                gsub("^(.+)/.+/.+/.+/.+/.+/.+$", "\\1", s_map$pathString, perl = TRUE),
+                gsub("^(.+)/.+/.+/.+/.+/.+/.+/.+$", "\\1", s_map$pathString, perl = TRUE),
+                gsub("^(.+)/.+/.+/.+/.+/.+/.+/.+/.+$", "\\1", s_map$pathString, perl = TRUE)))
+  
+  
+  # ids <- unique(unlist(lapply(s_map$pathString, getP)))
   node <- data.frame(ids = ids,
                      labels = gsub("^.+/([^/]+)$", "\\1", ids, perl = TRUE),
                      parents = gsub("^(.+)/[^/]+$", "\\1", ids, perl = TRUE))
@@ -128,7 +215,7 @@ buildPath <- function(rootid, icdmap, dict_icd) {
   node$ICD_str <- NA
   node$ICD_str[grepl("ICD-9", node$ids)] <- (dict_icd$term[dict_icd$version == "ICD-9"])[match(node$labels[grepl("ICD-9", node$ids)], (dict_icd$id[dict_icd$version == "ICD-9"]))]
   node$ICD_str[grepl("ICD-10", node$ids)] <- (dict_icd$term[dict_icd$version == "ICD-10-cm"])[match(node$labels[grepl("ICD-10", node$ids)], (dict_icd$id[dict_icd$version == "ICD-10-cm"]))]
-  node$Phenotype <- icdmap$Phenotype[match(node$labels, paste0("Phe:", icdmap$Phecode))]
+  node$Phenotype <- icdmap$Phenotype[match(node$labels, icdmap$Phecode)]
   node <- node[!duplicated(node), ]
   node[is.na(node)] <- ""
   node$strs <- paste0(node$ICD_str, node$Phenotype)
@@ -136,8 +223,12 @@ buildPath <- function(rootid, icdmap, dict_icd) {
   return(node)
 }
 
-addClass <- function(rootid, icdmap, dict_icd, df_highlight = df_highlight){
+addClass <- function(rootid, icdversion, icdmap, dict_icd, df_highlight = df_highlight){
+  print("addClass")
   node <- buildPath(rootid, icdmap, dict_icd)
+  if(length(icdversion) == 1){
+    node <- node[!grepl(setdiff(c("ICD-9", "ICD-10-cm"), icdversion), node$ids), ]
+  }
   nodes_color <- node[order(node$ids), c("ids", "labels")]
   nodes_color$newid <- nodes_color$labels
 
@@ -168,13 +259,15 @@ addClass <- function(rootid, icdmap, dict_icd, df_highlight = df_highlight){
     }
   }
   node <- addAsterisk(node)
+  # node <- addMinus(node)
+  saveRDS(node, "test_minus_node.rds")
   return(list(node, nodes1, nodes2))
 }
 
 
 
 addColor <- function(nodes_list, plot = "tree"){
-
+  print("addColor")
   node <- nodes_list[[1]]
   nodes1 <- nodes_list[[2]]
   nodes2 <- nodes_list[[3]]
@@ -187,6 +280,8 @@ addColor <- function(nodes_list, plot = "tree"){
   df_color$color[grepl("only", df_color$class)] <- colorlist[3]
   nodes1 <- dplyr::left_join(nodes1, df_color, by = "class")
   if (plot == "tree"){
+    # minus <- node$ids[grepl("-", node$labels)]
+    # nodes1$color[nodes1$ids %in% minus] <- "none"
     nodes2$color <- "none"
   } else{
     nodes2 <- dplyr::left_join(nodes2, nodes1[, c("labels", "color")], by = "labels", keep = FALSE)
@@ -196,6 +291,7 @@ addColor <- function(nodes_list, plot = "tree"){
 
 
 dfPlot <- function(nodes_list, plot = "tree"){
+  print("dfPlot")
 
   nodes_list <- addColor(nodes_list, plot)
 
@@ -242,15 +338,20 @@ sunburstPlotly <- function(centernode, df_plot, maxd = 10) {
 }
 
 treePlot <- function(nodes_list, maxd = 4, collapsed = FALSE) {
+  print("treePlot")
   df_plot <- dfPlot(nodes_list, plot = "tree")
   df_plot <- df_plot[sapply(df_plot$nodepath, filterNode, maxd), ]
   asterisk_ids1 <- df_plot$ids[grepl("\\d\\*$", df_plot$labels, perl = TRUE)]
   asterisk_ids2 <- df_plot$ids[grepl("\\d\\*{2}$", df_plot$labels, perl = TRUE)]
-  
+  # minus_ids1 <- df_plot$ids[grepl("\\d\\-$", df_plot$labels, perl = TRUE)]
   df_plot$ids[df_plot$ids %in% asterisk_ids1] <- paste0(df_plot$ids[df_plot$ids %in% asterisk_ids1], "*")
   df_plot$ids[df_plot$ids %in% asterisk_ids2] <- paste0(df_plot$ids[df_plot$ids %in% asterisk_ids2], "**")
   df_plot$parents[df_plot$parents %in% asterisk_ids1] <- paste0(df_plot$parents[df_plot$parents %in% asterisk_ids1], "*")
   df_plot$parents[df_plot$parents %in% asterisk_ids2] <- paste0(df_plot$parents[df_plot$parents %in% asterisk_ids2], "**")
+  # df_plot$ids[df_plot$ids %in% minus_ids1] <- paste0(df_plot$ids[df_plot$ids %in% minus_ids1], "-")
+  # df_plot$parents[df_plot$parents %in% minus_ids1] <- paste0(df_plot$parents[df_plot$parents %in% minus_ids1], "-")
+  print("collapsibleTree")
+  saveRDS(df_plot, "test_collapsibleTree.rds")
   collapsibleTree::collapsibleTreeNetwork(df_plot,
                          attribute = "labels", fill = "color",
                          collapsed = collapsed, tooltip = TRUE,
@@ -262,7 +363,7 @@ legends <- function(df_sunb){
   df <- delDupRow(df_sunb[, c("class", "color")])
   df <- df[df$class != "dupnode",]
   df <- df[order(df$class),]
-  options(repr.plot.width=6, repr.plot.height=18)
+  options(repr.plot.width=6, repr.plot.height=6)
   par(mar=c(1,1,1,1))
   plot(NULL ,xaxt='n',yaxt='n',bty='n',ylab='',xlab='', xlim=0:1, ylim=0:1)
   graphics::legend("top", legend =df$class, pch=16, pt.cex=3, cex=1.2, bty='n',
@@ -362,5 +463,23 @@ addAsterisk <- function(node){
     node$asterisk[node$Rollup %in% 0 & grepl("\\.\\d\\d", node$labels_p, perl = TRUE)] <- "**"
     node$labels[!is.na(node$asterisk)] <- paste0(node$labels[!is.na(node$asterisk)], node$asterisk[!is.na(node$asterisk)])
   }
+  node[, 1:6]
+}
+
+
+addMinus <- function(node){
+  # node <- nodes_list[[1]]
+  # node$labels <- gsub("-", "", node$labels, fixed = TRUE)
+  node$phe <- gsub("^.*Phe\\:([\\d\\.]+)/ICD.+$", "\\1", node$parents, perl = TRUE)
+  node$phe[!grepl("ICD", node$parents)] <- NA
+  node$ICD_version <- gsub(".+(ICD\\-\\d+[\\-cm]*).*", "\\1", node$parents, perl = TRUE)
+  node$ICD_version[!grepl("ICD", node$parents)] <- NA
+  node$ICD_p <- gsub("^.+/([\\w\\.]+)$", "\\1", node$parents, perl = TRUE)
+  node$ICD_p[grepl("Phe", node$ICD_p)] <- NA
+  node <- dplyr::left_join(node, icdmap[, c(1,2,4)], by = c("ICD_version", "ICD_p" = "ICD_id"))
+  node$labels[duplicated(node$ids)][1]
+  minus <- node[!is.na(node$Phecode) & node$phe == node$Phecode, ]
+  minus <- node$parents[!node$parents %in% minus$parents]
+  node$labels[!grepl("Phe|ICD", node$labels, perl = TRUE) & node$ids %in% minus] <- paste0(node$labels[!grepl("Phe|ICD", node$labels, perl = TRUE) & node$ids %in% minus], "-")
   node[, 1:6]
 }

@@ -121,7 +121,7 @@ app_server <- function(Uniq_id, url_va){
   
   nodes_list <- reactive({
     print(rootid())
-    addClass(rootid(), icdmap, dict_icd, df_highlight)
+    addClass(rootid(), input$icd, icdmap, dict_icd, df_highlight)
   })
   
   
@@ -162,6 +162,7 @@ app_server <- function(Uniq_id, url_va){
   })
   
   df_sunb <- reactive({
+    saveRDS(nodes_list(), "test_nodes_list.rds")
     dfSunburst(nodes_list())
   })
   
