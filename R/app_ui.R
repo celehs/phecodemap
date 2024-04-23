@@ -8,34 +8,52 @@ app_ui <- function(request) {
     # Leave this function for adding external resources
     golem_add_external_resources(),
     # Your application UI logic 
-    shinydashboardPlus::dashboardPage(
-      shinydashboardPlus::dashboardHeader(title = "Phecode to ICD map",
-                      leftUi = tagList(
-                        # includeCSS("www/style.css"),
-                        actionButton("instruct", " About",
-                                     # icon = icon("book"),
-                                     class="btn btn-primary header-button",
-                                     width = "100px",
-                                     style = "padding: 6px 20px 6px 20px;"),
-                        actionButton("help", " Tutorial",
-                                     # icon = icon("question"),
-                                     class="btn btn-primary header-button",
-                                     width = "100px",
-                                     style = "padding: 6px 20px 6px 20px;")
-                      ),
+    bs4Dash::dashboardPage(
+      dark = NULL, 
+      bs4Dash::dashboardHeader(title = "Phecode to ICD map",
+                               fixed = TRUE,
+                               skin = "dark",
+                      # leftUi = tagList(
+                      #   # includeCSS("www/style.css"),
+                      #   actionButton("instruct", " About",
+                      #                # icon = icon("book"),
+                      #                class="btn btn-primary header-button",
+                      #                width = "100px",
+                      #                style = "padding: 6px 20px 6px 20px;"),
+                      #   actionButton("help", " Tutorial",
+                      #                # icon = icon("question"),
+                      #                class="btn btn-primary header-button",
+                      #                width = "100px",
+                      #                style = "padding: 6px 20px 6px 20px;")
+                      # ),
                       titleWidth = "200pt"
       ),
-      shinydashboardPlus::dashboardSidebar(width = "0px", minified = FALSE),
-      shinydashboard::dashboardBody(
+      bs4Dash::dashboardSidebar(
+        # width = "200pt",
+        bs4Dash::sidebarMenu(
+          id = 'tabs',
+          bs4Dash::menuItem("Introduction", tabName = "intro", icon = icon("info")),
+          bs4Dash::menuItem("Main page", tabName = "dashboard", icon = icon("dashboard"))
+        )
+      ),
+      bs4Dash::dashboardBody(
         rintrojs::introjsUI(),
         includeScript(app_sys("app/www/setHeight.js")),
         includeCSS(app_sys("app/www/style.css")),
-        shinydashboardPlus::box(
+        bs4Dash::tabItems(
+          bs4Dash::tabItem(tabName = "intro",
+                  fluidRow(column(8, offset = 2, 
+                                  includeMarkdown(app_sys("app/doc/Documentation.md"))
+                  ))
+          ),
+          bs4Dash::tabItem(tabName = "dashboard",
+        fluidRow(
+        bs4Dash::box(
           width = 8, id = "box_table",
           title = "Phecode Mapping with ICD-9 and ICD-10-cm Codes",
           status = "primary",
           align = "center", # collapsible = TRUE,
-          dropdownMenu = shinydashboardPlus::boxDropdown(
+          dropdownMenu = bs4Dash::boxDropdown(
             id = "box_table_sunb",
             div(p(HTML('<b>Note:</b>')),
                 p(HTML("<b>Rollup:</b>  Whether or not ICDs mapped to this code also map to this code's parents.For example, if rollup is 1, an ICD that maps to the phecode 008.11 will also map to the phecodes 008.1 and
@@ -45,7 +63,7 @@ app_ui <- function(request) {
           ),
           uiOutput("ui_table")
         ),
-        shinydashboardPlus::box(
+        bs4Dash::box(
           width = 4, id = "box_legend",
           # title = textOutput("box_title"),
           title = uiOutput("box_title"),
@@ -54,15 +72,15 @@ app_ui <- function(request) {
           # uiOutput("toVA"),
           uiOutput("ui_legend")#,
           # uiOutput("legend_btn")
-        ),
+        )),
         
         #  sunburst   --------------------
-        
-        shinydashboardPlus::box(
+        fluidRow(
+        bs4Dash::box(
           width = 6, id = "box_sunburst",
           title = "Sunburst", status = "warning",
           align = "center", collapsible = TRUE,
-          dropdownMenu = shinydashboardPlus::boxDropdown(
+          dropdownMenu = bs4Dash::boxDropdown(
             id = "box_dropdown_sunb",
             div(
               radioButtons("maxd_sunburst", "Max Depth of Sunburst:",
@@ -76,12 +94,12 @@ app_ui <- function(request) {
         ),
         #  tree   --------------------
         
-        shinydashboardPlus::box(
+        bs4Dash::box(
           width = 6, id = "box_tree",
           align = "center",
           title = "Tree", status = "success",
           collapsible = TRUE, # closable = TRUE,
-          dropdownMenu = shinydashboardPlus::boxDropdown(
+          dropdownMenu = bs4Dash::boxDropdown(
             id = "box_dropdown_tree",
             div(
               radioButtons("maxd_tree", "Max Depth of Tree:",
@@ -92,18 +110,18 @@ app_ui <- function(request) {
             icon = icon("cog")
           ),
           uiOutput("ui_tree")
-        ),
-        
-        shinyBS::bsModal(
-          id = "instruction", title = "Instruction", trigger = "instruct",
-          size = "large",
-          # h2("test")
-          includeMarkdown(app_sys("app/doc/Documentation.md"))
-        )
+        )#,
+        ))
+        # shinyBS::bsModal(
+        #   id = "instruction", title = "Instruction", trigger = "instruct",
+        #   size = "large",
+        #   # h2("test")
+        #   includeMarkdown(app_sys("app/doc/Documentation.md"))
+        # )
         
       )
     )
-  )
+  ))
 }
 
 #' Add external Resources to the Application

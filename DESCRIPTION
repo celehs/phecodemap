@@ -5,6 +5,7 @@ Authors@R: person('Parse', 'Health', email = 'contact@parse-health.org', role = 
 Description: Phecodemap builds a shiny app to visualize the hierarchy of Phecode Mapping with ICD. The same Phecode hierarchy is displayed in two ways: as a sunburst plot and as a tree.
 License: GPL (>= 3)
 Imports: 
+    bs4Dash,
     collapsibleTree,
     config (>= 0.3.1),
     data.table,
@@ -17,8 +18,6 @@ Imports:
     RColorBrewer,
     rintrojs,
     shinycssloaders,
-    shinydashboard,
-    shinydashboardPlus,
     shinyWidgets
 Depends: R (>= 3.5.0), shiny (>= 1.6.0), shinyBS
 Encoding: UTF-8
