@@ -17,6 +17,9 @@ displayed in two ways: as a sunburst plot and as a tree.
 
 ## Installation
 
+> **Note:** The version on CRAN (`0.1.0`) is outdated. Please install the
+> latest version from GitHub instead.
+
 Install development version from GitHub:
 
 ``` r

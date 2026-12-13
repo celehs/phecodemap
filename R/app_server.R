@@ -126,7 +126,6 @@ app_server <- function(Uniq_id, url_va){
   })
   
   nodes_list <- reactive({
-    print(rootid())
     addClass(rootid(), icdmap, dict_icd, df_highlight)
   })
   
@@ -146,7 +145,6 @@ app_server <- function(Uniq_id, url_va){
   })
   
   df_sunb <- reactive({
-    print(selected_icd())
     dfSunburst(nodes_list(), selected_icd())
   })
   

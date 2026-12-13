@@ -30,8 +30,6 @@ buildPath <- function(rootid, icdmap, dict_icd) {
   s_map$Phecode <- paste0("Phe:", s_map$Phecode)
   s_map <- s_map[grepl(paste0(rootid, "\\..+"), s_map$Phecode, perl = TRUE) | (s_map$Phecode == rootid), ]
 
-  print(paste("s_map:", nrow(s_map)))
-  
   getPath3 <- function(node, all_ids, depth = NULL){
     parents <- sapply(1:nchar(node), function(x){
       substring(node, 1, x)
