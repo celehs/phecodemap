@@ -10,7 +10,7 @@ app_ui <- function(request) {
     # Your application UI logic 
     bs4Dash::dashboardPage(
       dark = NULL, 
-      help = NULL,
+      help = FALSE,
       bs4Dash::dashboardHeader(title = "Phecode to ICD map",
                                fixed = TRUE,
                                skin = "dark",

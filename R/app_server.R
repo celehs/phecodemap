@@ -248,6 +248,7 @@ app_server <- function(Uniq_id, url_va){
                      title = "Link back to CIPHER.",
                      # style = "margin: 0 0 0 20px;",
                      tags$a("View in CIPHER",
+                            class = "cipher-link",
                             href = href,
                             target = "_blank")))
 

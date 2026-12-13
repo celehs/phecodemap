@@ -27,8 +27,15 @@
   border-color: #122b40;
 }
 
-.btn-primary > a {
-  color: #fff;
+.btn-primary > a,
+.btn-primary a.cipher-link,
+a.cipher-link,
+a.cipher-link:visited,
+a.cipher-link:hover,
+a.cipher-link:focus,
+a.cipher-link:active {
+  color: #fff !important;
+  text-decoration: none;
 }
 
 /*a {
