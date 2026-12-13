@@ -299,15 +299,9 @@ legends <- function(df_sunb, selected_phe){
   
   tr_legends <- ""
   for(i in 1:nrow(df)){
-    if(i %% 2 == 1){
-      td <- sprintf('</tr><tr class="small-row">
-    <td class="dot" style="color: %s;"><i class="fas fa-circle"></i></td>
-    <td>%s</td>', df$color[i], df$class[i])
-    } else {
-      td <- sprintf('<td class="dot" style="color: %s;"><i class="fas fa-circle"></i></td>
-    <td>%s</td>', df$color[i], df$class[i])
-    }
-    tr_legends <- paste0(tr_legends, td)
+    tr_legends <- paste0(tr_legends, sprintf(
+      '<li class="legend-item"><span class="dot" style="color: %s;"><i class="fas fa-circle"></i></span><span>%s</span></li>',
+      df$color[i], df$class[i]))
   }
   
   
@@ -317,43 +311,17 @@ legends <- function(df_sunb, selected_phe){
         %s 
         </p>
          <div class="table-container">   
-          <table id = "tb-legend">
-          <colgroup>
-            <col class="first-col">
-            <col>
-            <col class="third-col">
-            <col>
-          </colgroup>
-          
-          <tr class="small-row">
-            <td class="dot" style="color: 
+          <ul id = "tb-legend">
+            <li class="legend-item" style="width: 100%%;"><span class="dot" style="color: 
             %s
-            ;"><i class="fas fa-circle"></i></td>
-            <td>Selected ICD</td>
-          </tr>
-          
-          <tr class="small-row">
-            <td class="dot" style="color: lightblue;"><i class="fas fa-circle"></i></td>
-            <td>ICD-9</td>
-            <td class="dot" style="color: palegreen;"><i class="fas fa-circle"></i></td>
-            <td>ICD-10-cm</td>
-          </tr>
-    
-          %s
-          
-          </tr><tr class="big-row">
-            <td><span class = "strong"><big>*</big></span></td>
-            <td colspan="3"> The ICD code maps exclusively to a specific Phecode (XXX.XX or XXX.X) and not its parent Phecode</td>
-            </tr>
-          <tr class="big-row">
-            <td><span class = "strong"><big>**</big></span></td>
-            <td colspan="3"> The ICD code maps to both Phecode XXX.XX and its parent Phecode XXX.X, but does not map to XXX</td>
-          </tr>
-          <tr class="big-row">
-            <td><span class = "strong">G:</span></td>
-            <td colspan="3"> ICD node with a prefix <b>G:</b> indicates ICD group that include children ICD codes, and can be expanded</td>
-          </tr>
-        </table>
+            ;"><i class="fas fa-circle"></i></span><span>Selected ICD&nbsp;</span></li>
+            <li class="legend-item"><span class="dot" style="color: lightblue;"><i class="fas fa-circle"></i></span><span>ICD-9</span></li>
+            <li class="legend-item"><span class="dot" style="color: palegreen;"><i class="fas fa-circle"></i></span><span>ICD-10-cm</span></li>
+            %s
+            <li class="legend-note"><span class="strong"><big>*</big></span><span>The ICD code maps exclusively to a specific Phecode (XXX.XX or XXX.X) and not its parent Phecode</span></li>
+            <li class="legend-note"><span class="strong"><big>**</big></span><span>The ICD code maps to both Phecode XXX.XX and its parent Phecode XXX.X, but does not map to XXX</span></li>
+            <li class="legend-note"><span class="strong">G:</span><span>ICD node with a prefix <b>G:</b> indicates ICD group that include children ICD codes, and can be expanded</span></li>
+          </ul>
       </div>',
       selected_phe,
       color_selected_icd,
