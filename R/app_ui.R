@@ -10,7 +10,7 @@ app_ui <- function(request) {
     # Your application UI logic 
     bs4Dash::dashboardPage(
       dark = NULL, 
-      help = FALSE,
+      help = if (utils::packageVersion("bs4Dash") >= "2.3.0") NULL else FALSE,
       bs4Dash::dashboardHeader(title = "Phecode to ICD map",
                                fixed = TRUE,
                                skin = "dark",
